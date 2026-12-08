@@ -1,0 +1,172 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>CI Test Health Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
+    margin: 20px;
+    color: #222;
+}
+h1 { text-align: center; color: #243b55; }
+.filters, .cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin: 20px 0;
+}
+select, .card {
+    padding: 15px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: white;
+}
+.card { flex: 1; min-width: 140px; }
+.card h3 { margin: 0 0 10px; font-size: 15px; }
+.card p { font-size: 24px; font-weight: bold; margin: 0; }
+.charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+}
+.chart-box {
+    background: white;
+    padding: 18px;
+    border-radius: 10px;
+    min-height: 280px;
+}
+canvas { max-height: 260px; }
+#insights {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    margin-top: 20px;
+}
+</style>
+</head>
+<body>
+
+<h1>CI Test Health Metrics Dashboard</h1>
+<p style="text-align:center">30-Day Continuous Integration Testing Report</p>
+
+<div class="filters">
+<label>Test Suite:
+<select id="suiteFilter">
+<option value="All">All Suites</option>
+<option value="Login">Login</option>
+<option value="Payment">Payment</option>
+<option value="Registration">Registration</option>
+</select>
+</label>
+
+<label>Test Type:
+<select id="typeFilter">
+<option value="All">All Types</option>
+<option value="Unit">Unit</option>
+<option value="Integration">Integration</option>
+<option value="System">System</option>
+</select>
+</label>
+</div>
+
+<div class="cards">
+<div class="card"><h3>Pass Rate</h3><p id="passRate">0%</p></div>
+<div class="card"><h3>Defects Found</h3><p id="defects">0</p></div>
+<div class="card"><h3>Execution Time</h3><p id="execution">0 min</p></div>
+<div class="card"><h3>Code Coverage</h3><p id="coverage">0%</p></div>
+</div>
+
+<div class="charts">
+<div class="chart-box"><h3>Pass Rate Trend</h3><canvas id="lineChart"></canvas></div>
+<div class="chart-box"><h3>Test Results</h3><canvas id="pieChart"></canvas></div>
+<div class="chart-box"><h3>Defects by Date</h3><canvas id="barChart"></canvas></div>
+<div class="chart-box"><h3>Code Coverage Trend</h3><canvas id="coverageChart"></canvas></div>
+</div>
+
+<div id="insights">
+<h2>Summary & Insights</h2>
+<p id="summary">Loading metrics...</p>
+<ul id="alerts"></ul>
+</div>
+
+<script>
+const rawData = [{"Date":"2026-01-01","Test_Suite":"Registration","Test_Type":"Integration","Tests_Run":180,"Tests_Passed":135,"Tests_Failed":5,"Tests_Skipped":40,"Defects_Found":1,"Execution_Time_Min":16,"Code_Coverage":75},{"Date":"2026-01-02","Test_Suite":"Login","Test_Type":"System","Tests_Run":149,"Tests_Passed":140,"Tests_Failed":16,"Tests_Skipped":-7,"Defects_Found":12,"Execution_Time_Min":12,"Code_Coverage":93},{"Date":"2026-01-03","Test_Suite":"Registration","Test_Type":"Integration","Tests_Run":203,"Tests_Passed":156,"Tests_Failed":18,"Tests_Skipped":29,"Defects_Found":8,"Execution_Time_Min":26,"Code_Coverage":68},{"Date":"2026-01-04","Test_Suite":"Registration","Test_Type":"Integration","Tests_Run":231,"Tests_Passed":184,"Tests_Failed":23,"Tests_Skipped":24,"Defects_Found":8,"Execution_Time_Min":7,"Code_Coverage":77},{"Date":"2026-01-05","Test_Suite":"Login","Test_Type":"System","Tests_Run":101,"Tests_Passed":83,"Tests_Failed":7,"Tests_Skipped":11,"Defects_Found":11,"Execution_Time_Min":5,"Code_Coverage":71},{"Date":"2026-01-06","Test_Suite":"Login","Test_Type":"Integration","Tests_Run":233,"Tests_Passed":174,"Tests_Failed":11,"Tests_Skipped":48,"Defects_Found":3,"Execution_Time_Min":7,"Code_Coverage":91},{"Date":"2026-01-07","Test_Suite":"Registration","Test_Type":"System","Tests_Run":153,"Tests_Passed":128,"Tests_Failed":21,"Tests_Skipped":4,"Defects_Found":1,"Execution_Time_Min":9,"Code_Coverage":83},{"Date":"2026-01-08","Test_Suite":"Payment","Test_Type":"System","Tests_Run":205,"Tests_Passed":182,"Tests_Failed":26,"Tests_Skipped":-3,"Defects_Found":8,"Execution_Time_Min":19,"Code_Coverage":86},{"Date":"2026-01-09","Test_Suite":"Registration","Test_Type":"Unit","Tests_Run":103,"Tests_Passed":85,"Tests_Failed":6,"Tests_Skipped":12,"Defects_Found":3,"Execution_Time_Min":18,"Code_Coverage":92},{"Date":"2026-01-10","Test_Suite":"Registration","Test_Type":"System","Tests_Run":153,"Tests_Passed":139,"Tests_Failed":4,"Tests_Skipped":10,"Defects_Found":3,"Execution_Time_Min":7,"Code_Coverage":66},{"Date":"2026-01-11","Test_Suite":"Registration","Test_Type":"Unit","Tests_Run":245,"Tests_Passed":230,"Tests_Failed":34,"Tests_Skipped":-19,"Defects_Found":1,"Execution_Time_Min":5,"Code_Coverage":74},{"Date":"2026-01-12","Test_Suite":"Registration","Test_Type":"System","Tests_Run":143,"Tests_Passed":115,"Tests_Failed":5,"Tests_Skipped":23,"Defects_Found":11,"Execution_Time_Min":9,"Code_Coverage":77},{"Date":"2026-01-13","Test_Suite":"Login","Test_Type":"System","Tests_Run":113,"Tests_Passed":87,"Tests_Failed":3,"Tests_Skipped":23,"Defects_Found":5,"Execution_Time_Min":27,"Code_Coverage":94},{"Date":"2026-01-14","Test_Suite":"Registration","Test_Type":"Unit","Tests_Run":194,"Tests_Passed":153,"Tests_Failed":5,"Tests_Skipped":36,"Defects_Found":10,"Execution_Time_Min":18,"Code_Coverage":89},{"Date":"2026-01-15","Test_Suite":"Payment","Test_Type":"Unit","Tests_Run":147,"Tests_Passed":133,"Tests_Failed":19,"Tests_Skipped":-5,"Defects_Found":7,"Execution_Time_Min":11,"Code_Coverage":85},{"Date":"2026-01-16","Test_Suite":"Login","Test_Type":"System","Tests_Run":114,"Tests_Passed":103,"Tests_Failed":4,"Tests_Skipped":7,"Defects_Found":10,"Execution_Time_Min":13,"Code_Coverage":70},{"Date":"2026-01-17","Test_Suite":"Payment","Test_Type":"Integration","Tests_Run":139,"Tests_Passed":105,"Tests_Failed":19,"Tests_Skipped":15,"Defects_Found":9,"Execution_Time_Min":19,"Code_Coverage":92},{"Date":"2026-01-18","Test_Suite":"Payment","Test_Type":"Unit","Tests_Run":181,"Tests_Passed":142,"Tests_Failed":5,"Tests_Skipped":34,"Defects_Found":12,"Execution_Time_Min":19,"Code_Coverage":92},{"Date":"2026-01-19","Test_Suite":"Payment","Test_Type":"Integration","Tests_Run":210,"Tests_Passed":157,"Tests_Failed":10,"Tests_Skipped":43,"Defects_Found":7,"Execution_Time_Min":14,"Code_Coverage":76},{"Date":"2026-01-20","Test_Suite":"Payment","Test_Type":"Integration","Tests_Run":152,"Tests_Passed":115,"Tests_Failed":10,"Tests_Skipped":27,"Defects_Found":9,"Execution_Time_Min":17,"Code_Coverage":76},{"Date":"2026-01-21","Test_Suite":"Login","Test_Type":"Integration","Tests_Run":123,"Tests_Passed":105,"Tests_Failed":14,"Tests_Skipped":4,"Defects_Found":8,"Execution_Time_Min":23,"Code_Coverage":84},{"Date":"2026-01-22","Test_Suite":"Login","Test_Type":"Unit","Tests_Run":223,"Tests_Passed":178,"Tests_Failed":20,"Tests_Skipped":25,"Defects_Found":12,"Execution_Time_Min":11,"Code_Coverage":94},{"Date":"2026-01-23","Test_Suite":"Payment","Test_Type":"Integration","Tests_Run":140,"Tests_Passed":109,"Tests_Failed":12,"Tests_Skipped":19,"Defects_Found":2,"Execution_Time_Min":21,"Code_Coverage":94},{"Date":"2026-01-24","Test_Suite":"Payment","Test_Type":"Unit","Tests_Run":114,"Tests_Passed":96,"Tests_Failed":11,"Tests_Skipped":7,"Defects_Found":1,"Execution_Time_Min":24,"Code_Coverage":75},{"Date":"2026-01-25","Test_Suite":"Login","Test_Type":"Integration","Tests_Run":144,"Tests_Passed":131,"Tests_Failed":11,"Tests_Skipped":2,"Defects_Found":7,"Execution_Time_Min":8,"Code_Coverage":90},{"Date":"2026-01-26","Test_Suite":"Login","Test_Type":"System","Tests_Run":164,"Tests_Passed":129,"Tests_Failed":9,"Tests_Skipped":26,"Defects_Found":7,"Execution_Time_Min":9,"Code_Coverage":87},{"Date":"2026-01-27","Test_Suite":"Login","Test_Type":"System","Tests_Run":188,"Tests_Passed":142,"Tests_Failed":15,"Tests_Skipped":31,"Defects_Found":14,"Execution_Time_Min":27,"Code_Coverage":92},{"Date":"2026-01-28","Test_Suite":"Registration","Test_Type":"Unit","Tests_Run":170,"Tests_Passed":144,"Tests_Failed":5,"Tests_Skipped":21,"Defects_Found":8,"Execution_Time_Min":11,"Code_Coverage":89},{"Date":"2026-01-29","Test_Suite":"Registration","Test_Type":"System","Tests_Run":108,"Tests_Passed":89,"Tests_Failed":15,"Tests_Skipped":4,"Defects_Found":5,"Execution_Time_Min":17,"Code_Coverage":71},{"Date":"2026-01-30","Test_Suite":"Registration","Test_Type":"System","Tests_Run":187,"Tests_Passed":149,"Tests_Failed":9,"Tests_Skipped":29,"Defects_Found":3,"Execution_Time_Min":19,"Code_Coverage":94}];
+
+let charts = {};
+
+function updateDashboard() {
+    const suite = document.getElementById("suiteFilter").value;
+    const type = document.getElementById("typeFilter").value;
+
+    const data = rawData.filter(d =>
+        (suite === "All" || d.Test_Suite === suite) &&
+        (type === "All" || d.Test_Type === type)
+    );
+
+    if (!data.length) return;
+
+    const totalRun = data.reduce((s,d)=>s+d.Tests_Run,0);
+    const passed = data.reduce((s,d)=>s+d.Tests_Passed,0);
+    const failed = data.reduce((s,d)=>s+d.Tests_Failed,0);
+    const skipped = data.reduce((s,d)=>s+d.Tests_Skipped,0);
+    const defects = data.reduce((s,d)=>s+d.Defects_Found,0);
+    const passRate = passed / totalRun * 100;
+    const avgExecution = data.reduce((s,d)=>s+d.Execution_Time_Min,0)/data.length;
+    const avgCoverage = data.reduce((s,d)=>s+d.Code_Coverage,0)/data.length;
+
+    document.getElementById("passRate").textContent = passRate.toFixed(1)+"%";
+    document.getElementById("defects").textContent = defects;
+    document.getElementById("execution").textContent = avgExecution.toFixed(1)+" min";
+    document.getElementById("coverage").textContent = avgCoverage.toFixed(1)+"%";
+
+    const labels = data.map(d=>d.Date);
+    const dailyPass = data.map(d=>d.Tests_Passed/d.Tests_Run*100);
+
+    Object.values(charts).forEach(c=>c.destroy());
+
+    charts.line = new Chart(document.getElementById("lineChart"), {
+        type:"line",
+        data:{labels,datasets:[{label:"Pass Rate (%)",data:dailyPass,borderWidth:2,tension:0.3}]}
+    });
+
+    charts.pie = new Chart(document.getElementById("pieChart"), {
+        type:"pie",
+        data:{labels:["Passed","Failed","Skipped"],datasets:[{data:[passed,failed,skipped]}]}
+    });
+
+    charts.bar = new Chart(document.getElementById("barChart"), {
+        type:"bar",
+        data:{labels,datasets:[{label:"Defects",data:data.map(d=>d.Defects_Found)}]}
+    });
+
+    charts.coverage = new Chart(document.getElementById("coverageChart"), {
+        type:"line",
+        data:{labels,datasets:[{label:"Coverage (%)",data:data.map(d=>d.Code_Coverage),borderWidth:2,tension:0.3}]}
+    });
+
+    document.getElementById("summary").textContent =
+        "Total tests: "+totalRun+
+        " | Passed: "+passed+
+        " | Failed: "+failed+
+        " | Overall pass rate: "+passRate.toFixed(1)+"%";
+
+    const alerts = [];
+    if (passRate < 80) alerts.push("Warning: Overall test pass rate is below 80%.");
+    if (defects > data.length * 10) alerts.push("Warning: Defect count is unusually high.");
+    if (data.some(d=>d.Tests_Failed/d.Tests_Run > 0.20))
+        alerts.push("Warning: A daily failure rate exceeded 20%.");
+    if (!alerts.length) alerts.push("No major anomalies detected in the selected data.");
+
+    document.getElementById("alerts").innerHTML =
+        alerts.map(a=>"<li>"+a+"</li>").join("");
+}
+
+document.getElementById("suiteFilter").addEventListener("change",updateDashboard);
+document.getElementById("typeFilter").addEventListener("change",updateDashboard);
+updateDashboard();
+</script>
+</body>
+</html>
